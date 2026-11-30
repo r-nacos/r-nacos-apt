@@ -43,3 +43,18 @@ Section: net
 Priority: optional
 Description: Rapid Nacos server implementation in Rust.
 
+Package: rnacos
+Version: 0.8.9
+Architecture: arm64
+Maintainer: qyzhg <qyzhg@qyzhg.com>
+Conflicts: r-nacos
+Replaces: r-nacos
+Filename: pool/main/r/rnacos/rnacos_0.8.9_arm64.deb
+Size: 11906106
+MD5sum: 3ebaa1cdeb6a803a5c81b0cbb31a405f
+SHA1: 0252d869aeb9a025a0c3552cc09998708e8d585e
+SHA256: d3ce9f616ab4d5c3677dfabe64460140327bab8976eef069b6abebf820bc271d
+Section: net
+Priority: optional
+Description: Rapid Nacos server implementation in Rust.
+

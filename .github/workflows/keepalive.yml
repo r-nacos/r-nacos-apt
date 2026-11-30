@@ -1,0 +1,42 @@
+name: Keepalive
+
+# GitHub 规则：公开仓库 60 天没有任何 commit，所有 schedule 触发器都会被自动禁用（state=disabled_inactivity）。
+# 本仓库是打包仓库，平时几乎不改动，2026-10-30 就因此被禁用过一次，0.8.8 / 0.8.9 两个版本漏发了一个月。
+# 这里每天检查一次：距最后一次 commit ≥ 50 天就推一个空 commit 重置计时，留 10 天余量应对定时任务被 GitHub 延迟/丢弃。
+#
+# 必须用 PAT：GITHUB_TOKEN 产生的提交不计入"仓库活动"，拿它保活是无效的。
+# PAT 配置：fine-grained token，Resource owner 选 r-nacos，仅授权本仓库，权限只需 Contents: Read and write，
+# 存为仓库 secret KEEPALIVE_PAT。PAT 过期前 GitHub 会发邮件提醒；过期后本 job 会每天变红，换新 token 即可。
+
+on:
+  schedule:
+    # UTC 05:17 = 北京时间 13:17；错开整点避开 GitHub 高负载时段，也和 apt-repo 的 04:56 UTC 错开
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    name: Keepalive (prevent 60-day schedule disable)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # GITHUB_TOKEN 只读；真正的 push 走下面 checkout 传入的 PAT
+    steps:
+      - name: Checkout with PAT
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.KEEPALIVE_PAT }}
+
+      - name: Push empty commit if last commit is ≥ 50 days old
+        run: |
+          LAST_TS=$(git log -1 --format=%ct)
+          NOW_TS=$(date +%s)
+          AGE_DAYS=$(( (NOW_TS - LAST_TS) / 86400 ))
+          echo "Last commit age: ${AGE_DAYS} days"
+          if [ "$AGE_DAYS" -lt 50 ]; then
+            echo "Still within 50 days, nothing to do."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "chore: keepalive — reset 60-day schedule inactivity timer [skip ci]"
+          git push

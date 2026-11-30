@@ -112,12 +112,14 @@ jobs:
           ref: ${{ needs.check.outputs.tag }}
           path: r-nacos-src
 
-      - name: Install aarch64 Cross Toolchain
+      - name: Install aarch64 Cross Toolchain & apt-utils
         run: |
           # 安装 aarch64 交叉编译工具链（gcc + binutils，含 ar/strip）
           # r-nacos 唯一的 C 依赖是 rusqlite(bundled)，会通过 cc-rs 自动选用下列环境变量
+          # apt-utils 提供 apt-ftparchive（后面 Generate APT Indexes 算 Release 哈希要用）：
+          # ubuntu-latest 自 2026-10 起已迁移到 Ubuntu 26.04，镜像不再预装 apt-utils，不装会 command not found
           sudo apt-get update
-          sudo apt-get install -y gcc-aarch64-linux-gnu
+          sudo apt-get install -y gcc-aarch64-linux-gnu apt-utils
           rustup target add aarch64-unknown-linux-gnu
 
       - name: Build r-nacos (amd64 + arm64)
